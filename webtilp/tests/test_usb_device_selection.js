@@ -147,6 +147,8 @@ async function main() {
     context.HP_PRIME_PRODUCT_IDS = new Set();
     context.NUMWORKS_VENDOR_ID = 0x0483;
     context.NUMWORKS_PRODUCT_ID = 0xa291;
+    context.CASIO_VENDOR_ID = 0x07cf;
+    context.CASIO_SERIAL_PRODUCT_ID = 0x6101;
     context.SERIAL_KIND_ZERO = 5;
     context.SERIAL_KIND_EVO = 1;
     context.PID_TI84_EVO_SERIAL = 0xe018;

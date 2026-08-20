@@ -21,6 +21,8 @@ const HP_VENDOR_ID = 0x03F0;
 const HP_PRIME_PRODUCT_IDS = new Set([0x0441, 0x1541, 0x2441]);
 const NUMWORKS_VENDOR_ID = 0x0483;
 const NUMWORKS_PRODUCT_ID = 0xA291;
+const CASIO_VENDOR_ID = 0x07CF;
+const CASIO_SERIAL_PRODUCT_ID = 0x6101;
 const HP_PRIME_UPLOAD_EXTENSIONS = new Set([
     'hpapp', 'hplist', 'hpmat', 'hpmatrix', 'hpnote', 'hpprgm',
     'hpappnote', 'hpappprgm', 'hpcomplex', 'hpreal'
@@ -88,6 +90,9 @@ function getWebUsbDeviceFamily(device) {
     if (isNumWorksDevice(device)) {
         return DEVICE_FAMILY_NUMWORKS;
     }
+    if (isCasioDevice(device)) {
+        return DEVICE_FAMILY_CASIO;
+    }
     if (device?.vendorId === TI_VENDOR_ID && TI_USB_PRODUCT_IDS.has(device.productId)) {
         return DEVICE_FAMILY_TI;
     }
@@ -107,6 +112,7 @@ function getSupportedWebUsbFilters() {
         })),
         { vendorId: NUMWORKS_VENDOR_ID, productId: NUMWORKS_PRODUCT_ID },
         { vendorId: SHARP_VENDOR_ID, productId: SHARP_PRODUCT_ID },
+        { vendorId: CASIO_VENDOR_ID, productId: CASIO_SERIAL_PRODUCT_ID },
         ...(zeroFilter ? [zeroFilter] : [])
     ];
 }
@@ -234,6 +240,12 @@ function isNumWorksDevice(device) {
         ?? Boolean(device
             && device.vendorId === NUMWORKS_VENDOR_ID
             && device.productId === NUMWORKS_PRODUCT_ID);
+}
+
+function isCasioDevice(device) {
+    return Boolean(device
+        && device.vendorId === CASIO_VENDOR_ID
+        && device.productId === CASIO_SERIAL_PRODUCT_ID);
 }
 
 function getNumWorksBackendClass() {
@@ -551,6 +563,8 @@ const state = {
     sharpConnectionGeneration: 0,
     pendingSharpUsbDevice: null,
     sharpProgress: null,
+    casioStorageSupported: false,
+    casioFileSnapshotLoaded: false,
     casioFlashDrive: null,
     casioFlashRefresh: null,
     casioFlashWriting: false,
@@ -711,8 +725,8 @@ const I18N_EN = {
     "brand_subtitle": "Universal linking, right from your browser!",
     "settings": "Settings",
     "calculator_family": "Calculator family",
-    "calculator_family_auto": "Auto-detect (TI, NumWorks, or Sharp)",
-    "calculator_family_auto_hint": "TI, NumWorks and Sharp cables are detected from one WebUSB chooser. HP Prime uses WebHID and can be selected here when needed.",
+    "calculator_family_auto": "Auto-detect (TI, NumWorks, Casio, or Sharp)",
+    "calculator_family_auto_hint": "TI, NumWorks, Casio and Sharp cables are detected from one WebUSB chooser. HP Prime uses WebHID and can be selected here when needed.",
     "hp_prime_family_hint": "HP Prime uses WebHID for info, screenshots, backups, and file transfers.",
     "hp_prime_welcome_text": "Plug in your HP Prime, then click \"Connect Calculator\" and authorize it through WebHID.",
     "webhid_unavailable_title": "WebHID is not available in this browser.",
@@ -857,16 +871,45 @@ const I18N_EN = {
     "numworks_script_deleted": "Deleted {name}.py from NumWorks storage.",
     "numworks_download_failed": "NumWorks download failed",
     "rm_loader_settings_hint": "Connect opens the native RM OS loader over WebSerial (19200 baud, 8O2), independently of the TI cable setting. Hold OPTN + EXP at power-on; close FA-124 first.",
+    "casio_webusb_required": "Casio access requires WebUSB in a secure context; use a recent Chromium-based browser.",
+    "casio_unsupported_usb_device": "The selected WebUSB device is not a supported vendor-specific Casio calculator.",
+    "casio_no_device_selected": "No compatible Casio calculator selected.",
     "casio_error_unknown": "unknown Cahute error",
+    "casio_error_code": "Cahute error {code}",
+    "casio_progress_connecting": "Connecting to Casio calculator through Cahute",
     "casio_connection_failed": "Casio connection failed: {error}",
+    "casio_connected": "Connected to {model} through WebUSB using {protocol}.",
+    "casio_auto_connected": "Auto-connected to authorized Casio calculator.",
+    "casio_auto_connect_failed": "Casio auto-connect failed",
+    "casio_info_unavailable": "Casio device information is unavailable.",
+    "casio_info_refreshed": "Casio device information refreshed.",
     "casio_info_product": "Product",
     "casio_info_protocol": "Protocol",
+    "casio_info_os_version": "OS version",
+    "casio_info_hardware_id": "Hardware ID",
+    "casio_info_cpu_id": "CPU ID",
+    "casio_info_username": "Username",
+    "casio_info_organisation": "Organisation",
+    "casio_storage_free": "Storage {free} free",
+    "casio_storage_unavailable_short": "Storage unavailable",
+    "casio_storage_protocol_unavailable": "This calculator uses CAS300. Cahute can identify it, but Protocol 7.00 storage operations are unavailable.",
+    "casio_feature_unavailable": "This operation is not available through the current Cahute WebUSB integration.",
+    "casio_screenshot_unavailable": "Screenshot streaming is not available through the current Cahute WebUSB integration.",
+    "casio_backup_unavailable": "Whole-calculator backups are not available through the current Cahute WebUSB integration.",
+    "casio_keys_unavailable": "Remote key injection is not available through the current Cahute WebUSB integration.",
+    "casio_refresh_tooltip": "Refresh Protocol 7.00 storage files",
     "casio_dropzone_title": "Drop files to send to Casio storage",
+    "casio_dropzone_subtitle": "Any file type can be sent; Protocol 7.00 names must be printable ASCII and at most 22 characters.",
     "casio_files_title": "Casio Storage Files",
     "casio_type_directory": "Directory",
     "casio_type_storage_file": "Storage file",
+    "casio_progress_loading_files": "Loading Casio storage files",
     "casio_files_loaded": "Casio storage loaded: {count} entries.",
     "casio_file_listing_failed": "Casio storage listing failed: {error}.",
+    "casio_confirm_unchecked_overwrite": "The Casio file list has not been refreshed, so WebTILP cannot detect overwrites. Sending may replace a file with the same name. Continue?",
+    "casio_upload_cancelled": "Casio upload cancelled before overwrite preflight.",
+    "casio_invalid_filename": "Invalid Casio storage filename: {file}. Use at most 22 printable ASCII characters without slashes.",
+    "casio_invalid_folder": "Invalid Casio storage folder: {folder}.",
     "casio_duplicate_filename": "Skipped duplicate Casio upload filename {file}.",
     "casio_confirm_overwrite": "“{file}” already exists in {folder}. Replace it?",
     "casio_overwrite_skipped": "Skipped {file}; overwrite was not confirmed.",
@@ -875,12 +918,16 @@ const I18N_EN = {
     "casio_file_sent": "Sent {file} to Casio storage.",
     "casio_file_send_failed": "Failed to send {file} to Casio storage: {error}.",
     "casio_upload_failed": "Casio upload failed",
+    "casio_progress_receiving_file": "Receiving {file} from Casio storage",
     "casio_file_received": "Received {file} from Casio storage.",
     "casio_file_receive_failed": "Failed to receive {file} from Casio storage: {error}.",
     "casio_download_failed": "Casio download failed",
+    "casio_no_files_selected": "No Casio storage files selected.",
     "casio_progress_deleting_file": "Deleting {file} from Casio storage",
     "casio_file_deleted": "Deleted {file} from Casio storage.",
     "casio_file_delete_failed": "Failed to delete {file} from Casio storage: {error}.",
+    "casio_delete_failed": "Casio delete failed",
+    "casio_directory_delete_unavailable": "Deleting Casio storage directories is not supported; delete their files individually.",
     "casio_progress_renaming_file": "Renaming {file} in Casio storage",
     "casio_rename_target_exists": "Cannot rename: {file} already exists in this Casio storage folder.",
     "casio_file_renamed": "Renamed {old} to {name} in Casio storage.",
@@ -1454,6 +1501,22 @@ function formatHPPrimeError(module, code) {
         : tFormat('hp_prime_error_code', { code: numericCode });
 }
 
+function formatCasioError(module, code) {
+    if (code === null || code === undefined || Number.isNaN(Number(code))) {
+        return t('casio_error_unknown');
+    }
+    const numericCode = Number(code);
+    let message = '';
+    try {
+        message = module?.ccall('casio_get_error_message', 'string',
+            ['number'], [numericCode]) || '';
+    } catch (err) {
+        console.warn('[WebTILP] Failed to resolve Cahute error message', err);
+    }
+    return message ? `${message} (${numericCode})`
+        : tFormat('casio_error_code', { code: numericCode });
+}
+
 function clearNativeWarnings() {
     if (state.module) {
         try {
@@ -1925,7 +1988,7 @@ async function withProgressTimeout(promise, label, timeoutMs = CCALL_TIMEOUT_MS,
  * @param {string} returnType
  * @param {Array<string>} argTypes
  * @param {Array<any>} args
- * @param {{timeoutMs?: number|null, useProgress?: boolean, progressLabel?: string}} options
+ * @param {{timeoutMs?: number|null, useProgress?: boolean, progressLabel?: string, prepareCall?: () => (() => void)}} options
  * @returns {Promise<T>}
  */
 async function ccallAsync(module, name, returnType, argTypes, args, options = {}) {
@@ -1986,9 +2049,14 @@ async function ccallAsync(module, name, returnType, argTypes, args, options = {}
         const progressLabel = options.progressLabel || name;
         state.lastProgressTs = Date.now();
         let result;
+        let cleanupCall = null;
         try {
+            // Enter a transport scope only once this call owns the Asyncify
+            // slot. Its cleanup belongs to native completion, even on timeout.
+            cleanupCall = options.prepareCall?.();
             result = module.ccall(name, returnType, argTypes, args, { async: true });
         } catch (err) {
+            cleanupCall?.();
             if (isFatalWasmRuntimeError(err)) {
                 cs.markDead(String(err?.message || err));
                 handleFatalWasmRuntimeError(err);
@@ -1998,7 +2066,8 @@ async function ccallAsync(module, name, returnType, argTypes, args, options = {}
         entered = true;
         let settled = false;
         const native = Promise.resolve(result);
-        underlying = native.then(value => recoverTiUsbOperation(module, name, returnType, value, args[0]));
+        const callResult = native.then(value => recoverTiUsbOperation(module, name, returnType, value, args[0]));
+        underlying = cleanupCall ? callResult.finally(cleanupCall) : callResult;
         // DirectLink close/recovery can outlive the configured packet deadline
         // on macOS. Report the native failure promptly, retaining this FIFO slot
         // until cleanup finishes so subsequent native calls cannot overtake it.
@@ -5369,10 +5438,6 @@ function isHPPrimeActive() {
     return state.activeFamily === DEVICE_FAMILY_HP_PRIME;
 }
 
-function isCasioActive() {
-    return state.activeFamily === DEVICE_FAMILY_CASIO;
-}
-
 function isNumWorksActive() {
     return state.activeFamily === DEVICE_FAMILY_NUMWORKS;
 }
@@ -5431,6 +5496,10 @@ function updateFileInputAccept() {
     }
     // Leave an unknown target unrestricted until identification succeeds.
     els.fileInput.accept = buildFileInputAccept(extensions);
+}
+
+function isCasioActive() {
+    return state.activeFamily === DEVICE_FAMILY_CASIO;
 }
 
 function resetFamilySpecificUiText(clearActionTitles = true) {
@@ -5591,13 +5660,15 @@ function setZeroUiState() {
 }
 
 function setCasioUiState() {
+    const storageAvailable = state.casioStorageSupported;
+    const flashMode = Boolean(state.casioFlashDrive);
     updateKeyControlsState(false);
     if (els.keyCodeInput) {
         els.keyCodeInput.removeAttribute('list');
     }
     clearKeyMapDataList();
     if (els.fileInput) {
-        els.fileInput.disabled = false;
+        els.fileInput.disabled = !storageAvailable;
         els.fileInput.accept = '';
     }
     updateSendFilesButtonState();
@@ -5605,18 +5676,19 @@ function setCasioUiState() {
         if (button) {
             button.disabled = true;
             button.classList.add('disabled');
-            button.title = t('casio_flash_feature_unavailable');
+            button.title = t(flashMode ? 'casio_flash_feature_unavailable' : 'casio_feature_unavailable');
         }
     });
     if (els.btnRefreshDirlist) {
-        els.btnRefreshDirlist.disabled = false;
-        els.btnRefreshDirlist.classList.remove('disabled');
-        els.btnRefreshDirlist.title = t('refresh_list');
+        els.btnRefreshDirlist.disabled = !storageAvailable;
+        els.btnRefreshDirlist.classList.toggle('disabled', !storageAvailable);
+        els.btnRefreshDirlist.title = t(flashMode ? 'refresh_list'
+            : storageAvailable ? 'casio_refresh_tooltip' : 'casio_storage_protocol_unavailable');
     }
     if (els.btnScreenshot) {
         els.btnScreenshot.disabled = true;
         els.btnScreenshot.classList.add('disabled');
-        els.btnScreenshot.title = t('casio_flash_feature_unavailable');
+        els.btnScreenshot.title = t('casio_screenshot_unavailable');
     }
     els.btnIsReady?.classList.add('hidden');
     els.btnReceiveOs?.classList.add('hidden');
@@ -5625,7 +5697,9 @@ function setCasioUiState() {
     els.btnLeaveExam?.classList.add('hidden');
     setTextContent(document.getElementById('dropzoneTitle'), t('casio_dropzone_title'));
     setTextContent(document.getElementById('dropzoneSubtitle'),
-        t('casio_flash_transfer_hint'));
+        flashMode ? t('casio_flash_transfer_hint')
+            : storageAvailable ? t('casio_dropzone_subtitle')
+            : t('casio_storage_protocol_unavailable'));
     setTextContent(document.getElementById('panelVarsTitle'), t('casio_files_title'));
     updateSelectionActionButtons();
 }
@@ -5948,6 +6022,155 @@ async function authorizeHPPrimeDevice(forcePrompt = false, discoveryUsbDevice = 
     return device;
 }
 
+async function authorizeCasioDevice(forcePrompt = false, selectedUsbDevice = null) {
+    let device = selectedUsbDevice;
+    if (device && !isCasioDevice(device)) {
+        throw new Error(t('casio_unsupported_usb_device'));
+    }
+    if (!device && !forcePrompt && isCasioDevice(state.authorizedDevice)) {
+        device = state.authorizedDevice;
+    }
+    if (!device && !forcePrompt && navigator.usb) {
+        const devices = await navigator.usb.getDevices();
+        device = devices.find(isCasioDevice) || null;
+    }
+    if (!device && forcePrompt) {
+        if (!navigator.usb || !self.isSecureContext) {
+            throw new Error(t('casio_webusb_required'));
+        }
+        try {
+            device = await navigator.usb.requestDevice({
+                filters: [{
+                    vendorId: CASIO_VENDOR_ID,
+                    productId: CASIO_SERIAL_PRODUCT_ID
+                }]
+            });
+        } catch (error) {
+            if (error?.name !== 'NotFoundError') {
+                throw error;
+            }
+        }
+    }
+    if (!device) {
+        const cancelError = new Error(t('casio_no_device_selected'));
+        cancelError.silent = true;
+        throw cancelError;
+    }
+    state.authorizedDevice = device;
+    return device;
+}
+
+function applyCasioStorageSnapshot(module) {
+    const filesText = module.ccall('casio_get_files_json', 'string', [], []);
+    const files = JSON.parse(filesText || '[]');
+    state.features = state.casioStorageSupported
+        ? FEATURE_FLAGS.FTS_FOLDER | FEATURE_FLAGS.OPS_RENAME
+            | FEATURE_FLAGS.OPS_DELVAR
+        : 0;
+    state.dirlist = files.map(entry => ({
+        ...entry,
+        type_name: entry.is_folder === 1
+            ? t('casio_type_directory') : t('casio_type_storage_file')
+    }));
+    state.casioFileSnapshotLoaded = true;
+    renderDirlist(state.dirlist);
+    return state.dirlist.length;
+}
+
+function readCasioInfo(module) {
+    const infoText = module.ccall('casio_get_info_json', 'string', [], []);
+    if (!infoText) {
+        throw new Error(t('casio_info_unavailable'));
+    }
+    const info = JSON.parse(infoText);
+    state.casioStorageSupported = Boolean(info.storageSupported);
+    state.features = state.casioStorageSupported
+        ? FEATURE_FLAGS.FTS_FOLDER | FEATURE_FLAGS.OPS_RENAME
+            | FEATURE_FLAGS.OPS_DELVAR
+        : 0;
+    const model = info.productId || state.authorizedDevice?.productName || 'Casio';
+    const entries = [
+        { key: t('casio_info_product'), value: model },
+        { key: t('casio_info_protocol'), value: info.protocol || t('unknown') },
+        { key: t('casio_info_os_version'), value: info.osVersion || t('unknown') },
+        { key: t('casio_info_hardware_id'), value: info.hwid || t('unknown') },
+        { key: t('casio_info_cpu_id'), value: info.cpuid || t('unknown') },
+        { key: t('casio_info_username'), value: info.username || t('unknown') },
+        { key: t('casio_info_organisation'), value: info.organisation || t('unknown') }
+    ];
+    state.deviceInfoEntries = entries;
+    state.deviceModelName = model;
+    state.deviceInfoProductName = model;
+    renderDeviceInfo(entries);
+    updateDeviceModelDisplay(model);
+    if (state.casioStorageSupported) {
+        els.memoryInfo.textContent = tFormat('casio_storage_free', {
+            free: formatBytes(Number(info.storageFree) || 0)
+        });
+        els.memoryInfo.title = `${Number(info.storageFree) || 0}B`;
+    } else {
+        els.memoryInfo.textContent = t('casio_storage_unavailable_short');
+        els.memoryInfo.title = t('casio_storage_protocol_unavailable');
+    }
+    applyActiveFamilyUiState();
+    return info;
+}
+
+async function connectCasio(forcePrompt = true, selectedUsbDevice = null) {
+    const device = await authorizeCasioDevice(forcePrompt, selectedUsbDevice);
+    const module = await initModule();
+    const result = await ccallAsync(module, 'casio_connect', 'number', [], [], {
+        timeoutMs: 30000,
+        useProgress: true,
+        progressLabel: t('casio_progress_connecting'),
+        prepareCall() {
+            // Scope exact-device selection to actual native execution, including
+            // a suspended call that outlives its JavaScript timeout.
+            const hadDeviceFilter = Object.prototype.hasOwnProperty.call(module, 'webusbDeviceFilter');
+            const previousDeviceFilter = module.webusbDeviceFilter;
+            module.webusbDeviceFilter = candidate => candidate === device;
+            return () => {
+                if (hadDeviceFilter) module.webusbDeviceFilter = previousDeviceFilter;
+                else delete module.webusbDeviceFilter;
+            };
+        }
+    });
+    if (result !== 0) {
+        throw new Error(tFormat('casio_connection_failed', {
+            error: formatCasioError(module, result)
+        }));
+    }
+    state.handle = 0;
+    state.cableOpen = true;
+    state.activeFamily = DEVICE_FAMILY_CASIO;
+    state.casioFileSnapshotLoaded = false;
+    const info = readCasioInfo(module);
+    const model = state.deviceModelName;
+    if (state.casioStorageSupported) {
+        const listResult = await ccallAsync(module, 'casio_refresh_files', 'number', [], [], {
+            timeoutMs: null,
+            useProgress: true,
+            progressLabel: t('casio_progress_loading_files')
+        });
+        if (listResult === 0) {
+            const count = applyCasioStorageSnapshot(module);
+            log(tFormat('casio_files_loaded', { count }));
+        } else {
+            log(tFormat('casio_file_listing_failed', {
+                error: formatCasioError(module, listResult)
+            }));
+        }
+    } else {
+        state.features = 0;
+        state.dirlist = [];
+        renderDirlist(state.dirlist);
+        log(t('casio_storage_protocol_unavailable'));
+    }
+    setConnected(true);
+    setStatus('status_connected', true);
+    log(tFormat('casio_connected', { model, protocol: info.protocol }));
+}
+
 async function listCasioFlashFiles(directory, folder = '', entries = []) {
     for await (const handle of directory.values()) {
         if (handle.name.startsWith('.')) continue;
@@ -6023,6 +6246,7 @@ async function connectCasioFlash() {
         if (state.authorizedDevice) await releaseDeviceForSwitch(null);
         state.activeFamily = DEVICE_FAMILY_CASIO;
         state.casioFlashDrive = drive;
+        state.casioStorageSupported = true;
         applyCasioFlashSnapshot(drive, entries);
         applyActiveFamilyUiState();
         setConnected(true);
@@ -6709,6 +6933,19 @@ async function autoConnectIfAuthorized() {
             }
             return;
         }
+        if (detectedFamily === DEVICE_FAMILY_CASIO) {
+            try {
+                state.connectInProgress = true;
+                state.authorizedDevice = device;
+                await connectCasio(false, device);
+                log(t('casio_auto_connected'));
+            } catch (err) {
+                logError(err, t('casio_auto_connect_failed'));
+            } finally {
+                state.connectInProgress = false;
+            }
+            return;
+        }
         if (detectedFamily === DEVICE_FAMILY_HP_PRIME) {
             const hpDevices = await getAuthorizedHPPrimeDevices(device);
             if (state.connectInProgress || state.connected) return;
@@ -7200,6 +7437,10 @@ async function connect({ zeroDevice = null } = {}) {
                 await connectNumWorks(false);
                 return;
             }
+            if (detectedFamily === DEVICE_FAMILY_CASIO) {
+                await connectCasio(false, device);
+                return;
+            }
             if (detectedFamily === DEVICE_FAMILY_HP_PRIME) {
                 await connectHPPrime(true, device);
                 return;
@@ -7298,8 +7539,14 @@ async function getDeviceInfo({ automatic = false } = {}) {
             log(t('numworks_info_refreshed'));
             return;
         }
-        if (state.casioFlashDrive) {
-            await refreshCasioFlash(state.casioFlashDrive);
+        if (isCasioActive()) {
+            if (state.casioFlashDrive) {
+                await refreshCasioFlash(state.casioFlashDrive);
+                return;
+            }
+            const module = await initModule();
+            readCasioInfo(module);
+            log(t('casio_info_refreshed'));
             return;
         }
         if (isTi92Selected()) {
@@ -7672,6 +7919,8 @@ function clearDeviceData() {
     state.hpFileRefreshGeneration += 1;
     state.hpFileRenderGeneration = 0;
     state.hpPrimeProtocolVersion = null;
+    state.casioStorageSupported = false;
+    state.casioFileSnapshotLoaded = false;
     state.casioFlashDrive = null;
     setSelectedFiles([]);
     state.nspireOsReceiveStarted = false;
@@ -7898,8 +8147,31 @@ async function refreshDirlist({ manual = false } = {}) {
             log(tFormat('numworks_scripts_refreshed', { count }));
             return;
         }
-        if (state.casioFlashDrive) {
-            await refreshCasioFlash(state.casioFlashDrive);
+        if (isCasioActive()) {
+            if (state.casioFlashDrive) {
+                await refreshCasioFlash(state.casioFlashDrive);
+                return;
+            }
+            if (!state.casioStorageSupported) {
+                log(t('casio_storage_protocol_unavailable'));
+                return;
+            }
+            const module = await initModule();
+            state.casioFileSnapshotLoaded = false;
+            const result = await ccallAsync(module, 'casio_refresh_files', 'number', [], [], {
+                timeoutMs: null,
+                useProgress: true,
+                progressLabel: t('casio_progress_loading_files')
+            });
+            if (result !== 0) {
+                log(tFormat('casio_file_listing_failed', {
+                    error: formatCasioError(module, result)
+                }));
+                return;
+            }
+            const count = applyCasioStorageSnapshot(module);
+            readCasioInfo(module);
+            log(tFormat('casio_files_loaded', { count }));
             return;
         }
         await authorizeDevice();
@@ -7943,8 +8215,10 @@ async function refreshDirlist({ manual = false } = {}) {
 function renderDirlist(entries, selectionKeys) {
     const preview = state.nspireDirlistPreview;
     const filter = (els.filterInput.value || '').toLowerCase();
-    const showLocation = !isNspireActive() && !isHPPrimeActive() && !isNumWorksActive() && !isCasioActive() && !state.zeroBackend;
-    const showKind = !isNspireActive() && !isHPPrimeActive() && !isNumWorksActive() && !isCasioActive() && !state.zeroBackend;
+    const showLocation = !isNspireActive() && !isHPPrimeActive()
+        && !isNumWorksActive() && !isCasioActive() && !state.zeroBackend;
+    const showKind = !isNspireActive() && !isHPPrimeActive()
+        && !isNumWorksActive() && !isCasioActive() && !state.zeroBackend;
     const table = els.varTableBody.closest('table');
     if (table) {
         table.classList.toggle('hide-location', !showLocation);
@@ -8527,10 +8801,11 @@ function updateSendFilesButtonState() {
         return;
     }
     const hasFiles = state.selectedFiles.length || (els.fileInput && els.fileInput.files && els.fileInput.files.length);
-    els.btnSendFiles.disabled = !hasFiles;
-    els.btnSendFiles.classList.toggle('primary', !!hasFiles);
-    els.btnSendFiles.classList.toggle('subtle', !hasFiles);
-    els.btnSendFiles.classList.toggle('send-idle', !hasFiles);
+    const available = !isCasioActive() || state.casioStorageSupported;
+    els.btnSendFiles.disabled = !hasFiles || !available;
+    els.btnSendFiles.classList.toggle('primary', !!hasFiles && available);
+    els.btnSendFiles.classList.toggle('subtle', !hasFiles || !available);
+    els.btnSendFiles.classList.toggle('send-idle', !hasFiles || !available);
 }
 
 function updateSelectionActionButtons() {
@@ -8604,6 +8879,10 @@ function parseKeyCode(input) {
 async function sendKey(code) {
     if (isNumWorksActive()) {
         log(t('numworks_keys_unavailable'));
+        return;
+    }
+    if (isCasioActive()) {
+        log(t('casio_keys_unavailable'));
         return;
     }
     const key = parseKeyCode(code);
@@ -9190,9 +9469,9 @@ async function sendDroppedFiles(files, dropFolder, receipt) {
         return;
     }
     log(`Dropped ${files.length} file(s) for transfer.`);
-    if (state.casioFlashDrive) {
+    if (isCasioActive()) {
         try {
-            await sendCasioFlashFiles(state.casioFlashDrive, files, dropFolder, receipt);
+            await sendCasioFiles(files, dropFolder, receipt);
         } catch (error) {
             logError(error, t('casio_upload_failed'));
         }
@@ -10743,6 +11022,12 @@ async function sendNumWorksFiles(files, receipt) {
     log(tFormat('numworks_scripts_sent', { count: pending.length }));
 }
 
+function isValidCasioStorageName(name) {
+    return Boolean(name && name.length <= 22
+        && name !== '.' && name !== '..'
+        && !/[\\/\x00-\x1F\x7F-\uFFFF]/.test(name));
+}
+
 async function sendCasioFlashFiles(drive, files, directory, receipt) {
     if (state.casioFlashWriting) return;
     state.casioFlashWriting = true;
@@ -10805,6 +11090,91 @@ async function sendCasioFlashFiles(drive, files, directory, receipt) {
     }
 }
 
+async function sendCasioFiles(files, directory, receipt) {
+    if (state.casioFlashDrive) {
+        await sendCasioFlashFiles(state.casioFlashDrive, files, directory, receipt);
+        return;
+    }
+    if (!state.casioStorageSupported) {
+        throw new Error(t('casio_storage_protocol_unavailable'));
+    }
+    const module = await initModule();
+    if (!state.casioFileSnapshotLoaded
+        && !confirm(t('casio_confirm_unchecked_overwrite'))) {
+        log(t('casio_upload_cancelled'));
+        return;
+    }
+    const normalizedDirectory = normalizeFolderPath(directory || '');
+    if (normalizedDirectory.includes('/')
+        || (normalizedDirectory && !isValidCasioStorageName(normalizedDirectory))) {
+        throw new Error(tFormat('casio_invalid_folder', { folder: directory }));
+    }
+    // Keep the pre-upload collision set even after a successful send makes the
+    // global listing stale. Every later file still needs its own confirmation.
+    const existingFiles = state.casioFileSnapshotLoaded ? state.dirlist.slice() : [];
+    const pendingNames = new Set();
+    let successCount = 0;
+    for (let index = 0; index < files.length; index++) {
+        const file = files[index];
+        const name = String(file.name || '').split(/[\\/]/).pop();
+        const key = `${normalizedDirectory}\u0000${name}`.toLowerCase();
+        if (!isValidCasioStorageName(name)) {
+            log(tFormat('casio_invalid_filename', { file: file.name }));
+            continue;
+        }
+        if (pendingNames.has(key)) {
+            log(tFormat('casio_duplicate_filename', { file: name }));
+            continue;
+        }
+        pendingNames.add(key);
+        const existing = existingFiles.find(entry => entry.kind === 'casio'
+            && entry.is_folder !== 1
+            && String(entry.folder || '').toLowerCase()
+                === normalizedDirectory.toLowerCase()
+            && String(entry.name || '').toLowerCase() === name.toLowerCase());
+        if (existing && !confirm(tFormat('casio_confirm_overwrite', {
+            file: name,
+            folder: normalizedDirectory || t('casio_storage_root')
+        }))) {
+            log(tFormat('casio_overwrite_skipped', { file: name }));
+            continue;
+        }
+        if (receipt && !(await receipt.launch())) return;
+        const path = `/casio-upload-${index}.bin`;
+        try {
+            module.FS.writeFile(path, new Uint8Array(await file.arrayBuffer()));
+            const result = await ccallAsync(module, 'casio_send_file', 'number',
+                ['string', 'string', 'string'],
+                [path, normalizedDirectory, name], {
+                    timeoutMs: null,
+                    useProgress: true,
+                    progressLabel: tFormat('casio_progress_sending_file', { file: name })
+                });
+            if (result === 0) {
+                successCount += 1;
+                receipt?.record(file.size);
+                state.casioFileSnapshotLoaded = false;
+                log(tFormat('casio_file_sent', { file: name }));
+            } else {
+                log(tFormat('casio_file_send_failed', {
+                    file: name,
+                    error: formatCasioError(module, result)
+                }));
+            }
+        } finally {
+            try {
+                module.FS.unlink(path);
+            } catch {
+                // Best-effort cleanup.
+            }
+        }
+    }
+    if (successCount > 0) {
+        setSelectedFiles([]);
+        await refreshDirlist();
+    }
+}
+
 async function sendSelectedFiles(receipt) {
     const files = state.selectedFiles.length
         ? state.selectedFiles
@@ -10815,15 +11185,15 @@ async function sendSelectedFiles(receipt) {
     }
     setButtonLoading(els.btnSendFiles, true);
     try {
-        if (state.casioFlashDrive) {
+        if (state?.activeFamily === 'sharp') { await sendSharpFiles(files, { receipt }); return; }
+        if (isCasioActive()) {
             try {
-                await sendCasioFlashFiles(state.casioFlashDrive, files, undefined, receipt);
+                await sendCasioFiles(files, undefined, receipt);
             } catch (error) {
                 logError(error, t('casio_upload_failed'));
             }
             return;
         }
-        if (state?.activeFamily === 'sharp') { await sendSharpFiles(files, { receipt }); return; }
         if (state.zeroBackend) { await sendZeroFiles(files, receipt); return; }
         if (isHPPrimeActive()) {
             const module = await initModule();
@@ -11057,6 +11427,10 @@ async function receiveBackup(receipt) {
 
     setButtonLoading(els.btnReceiveBackup, true);
     try {
+        if (isCasioActive()) {
+            log(t('casio_backup_unavailable'));
+            return;
+        }
         if (isHPPrimeActive()) {
             const module = await initModule();
             if (!module.FS.analyzePath('/downloads').exists) {
@@ -11396,17 +11770,55 @@ function downloadNumWorksEntry(entry, receipt) {
     return true;
 }
 
-async function downloadCasioEntry(entry, receipt) {
+async function downloadCasioEntry(entry, index = 0, receipt) {
+    if (!state.casioStorageSupported || entry.isFolder || entry.is_folder === 1) {
+        return false;
+    }
     const drive = state.casioFlashDrive;
-    if (!drive || entry.isFolder || entry.is_folder === 1) return false;
     if (receipt && !(await receipt.launch())) return false;
-    const folder = await getCasioFlashFolder(drive, entry.folder);
-    const handle = await folder.getFileHandle(entry.name);
-    const file = await handle.getFile();
-    if (drive !== state.casioFlashDrive) return false;
-    triggerDownload(entry.name, file, receipt);
-    log(tFormat('casio_file_received', { file: entry.name }));
-    return true;
+    if (drive) {
+        const folder = await getCasioFlashFolder(drive, entry.folder);
+        const handle = await folder.getFileHandle(entry.name);
+        const file = await handle.getFile();
+        if (drive !== state.casioFlashDrive) return false;
+        triggerDownload(entry.name, file, receipt);
+        log(tFormat('casio_file_received', { file: entry.name }));
+        return true;
+    }
+    const module = await initModule();
+    if (!module.FS.analyzePath('/downloads').exists) {
+        module.FS.mkdir('/downloads');
+    }
+    const target = `/downloads/casio-${index}.bin`;
+    try {
+        try {
+            module.FS.unlink(target);
+        } catch {
+            // The temporary target usually does not exist yet.
+        }
+        const result = await ccallAsync(module, 'casio_receive_file', 'number',
+            ['string', 'string', 'string'],
+            [entry.folder || '', entry.name, target], {
+                timeoutMs: null,
+                useProgress: true,
+                progressLabel: tFormat('casio_progress_receiving_file', {
+                    file: entry.name
+                })
+            });
+        if (result !== 0) {
+            throw new Error(formatCasioError(module, result));
+        }
+        const data = module.FS.readFile(target);
+        triggerDownload(entry.name, data, receipt);
+        log(tFormat('casio_file_received', { file: entry.name }));
+        return true;
+    } finally {
+        try {
+            module.FS.unlink(target);
+        } catch {
+            // Best-effort cleanup.
+        }
+    }
 }
 
 async function downloadCasioEntries(selections, receipt) {
@@ -11434,7 +11846,7 @@ async function downloadCasioEntries(selections, receipt) {
     for (let index = 0; index < files.length; index++) {
         if (drive && drive !== state.casioFlashDrive) return;
         try {
-            await downloadCasioEntry(files[index], receipt);
+            await downloadCasioEntry(files[index], index, receipt);
         } catch (error) {
             log(tFormat('casio_file_receive_failed', {
                 file: files[index].name,
@@ -11464,21 +11876,19 @@ async function receiveSelected(receipt) {
         await downloadZeroFiles(selections, receipt);
         return;
     }
-    if (isHPPrimeActive()) {
+    if (isCasioActive()) {
         setButtonLoading(els.btnRecvSelected, true);
         try {
-            await downloadHPPrimeEntries(selections, receipt);
+            await downloadCasioEntries(selections, receipt);
         } finally {
             setButtonLoading(els.btnRecvSelected, false);
         }
         return;
     }
-    if (state.casioFlashDrive) {
+    if (isHPPrimeActive()) {
         setButtonLoading(els.btnRecvSelected, true);
         try {
-            await downloadCasioEntries(selections, receipt);
-        } catch (err) {
-            logError(err, t('casio_download_failed'));
+            await downloadHPPrimeEntries(selections, receipt);
         } finally {
             setButtonLoading(els.btnRecvSelected, false);
         }
@@ -11710,6 +12120,44 @@ async function deleteSelected() {
         log('No variables selected.');
         return;
     }
+    if (isCasioActive()) {
+        const files = selections.filter(entry => !entry.isFolder);
+        if (!files.length) {
+            log(t('casio_no_files_selected'));
+            return;
+        }
+        if (!confirm(tFormat('confirm_delete_items', { count: files.length }))) {
+            return;
+        }
+        setButtonLoading(els.btnDeleteSelected, true);
+        try {
+            const module = await initModule();
+            for (const entry of files) {
+                const result = await ccallAsync(module, 'casio_delete_file', 'number',
+                    ['string', 'string'], [entry.folder || '', entry.name], {
+                        timeoutMs: null,
+                        useProgress: true,
+                        progressLabel: tFormat('casio_progress_deleting_file', {
+                            file: entry.name
+                        })
+                    });
+                if (result === 0) {
+                    log(tFormat('casio_file_deleted', { file: entry.name }));
+                } else {
+                    log(tFormat('casio_file_delete_failed', {
+                        file: entry.name,
+                        error: formatCasioError(module, result)
+                    }));
+                }
+            }
+            await refreshDirlist();
+        } catch (error) {
+            logError(error, t('casio_delete_failed'));
+        } finally {
+            setButtonLoading(els.btnDeleteSelected, false);
+        }
+        return;
+    }
     if (!confirm(tFormat(selections.some(entry => entry.isFolder)
         ? 'confirm_delete_items_with_contents' : 'confirm_delete_items', { count: selections.length }))) {
         return;
@@ -11812,6 +12260,43 @@ async function renameEntry(entry) {
             log(tFormat('numworks_script_renamed', { old: currentName, name: renamed }));
             return;
         }
+        if (isCasioActive()) {
+            if (!isValidCasioStorageName(trimmed)) {
+                log(tFormat('casio_invalid_filename', { file: trimmed }));
+                return;
+            }
+            const targetExists = state.dirlist.some(candidate =>
+                candidate.kind === 'casio' && candidate.is_folder !== 1
+                && (candidate.folder || '') === (entry.folder || '')
+                && candidate.name.toLowerCase() === trimmed.toLowerCase());
+            if (targetExists) {
+                log(tFormat('casio_rename_target_exists', { file: trimmed }));
+                return;
+            }
+            const module = await initModule();
+            const result = await ccallAsync(module, 'casio_rename_file', 'number',
+                ['string', 'string', 'string', 'string'],
+                [entry.folder || '', currentName, entry.folder || '', trimmed], {
+                    timeoutMs: null,
+                    useProgress: true,
+                    progressLabel: tFormat('casio_progress_renaming_file', {
+                        file: currentName
+                    })
+                });
+            await refreshDirlist();
+            if (result !== 0) {
+                log(tFormat('casio_file_rename_failed', {
+                    file: currentName,
+                    error: formatCasioError(module, result)
+                }));
+                return;
+            }
+            log(tFormat('casio_file_renamed', {
+                old: currentName,
+                name: trimmed
+            }));
+            return;
+        }
         await authorizeDevice();
         const module = await initModule();
         const handle = await ensureHandle();
@@ -11900,6 +12385,31 @@ async function deleteEntry(entry) {
             log(tFormat('numworks_script_deleted', { name: entry.name }));
             return;
         }
+        if (isCasioActive()) {
+            if (entry.isFolder || entry.is_folder === 1) {
+                log(t('casio_directory_delete_unavailable'));
+                return;
+            }
+            const module = await initModule();
+            const result = await ccallAsync(module, 'casio_delete_file', 'number',
+                ['string', 'string'], [entry.folder || '', entry.name], {
+                    timeoutMs: null,
+                    useProgress: true,
+                    progressLabel: tFormat('casio_progress_deleting_file', {
+                        file: entry.name
+                    })
+                });
+            if (result !== 0) {
+                log(tFormat('casio_file_delete_failed', {
+                    file: entry.name,
+                    error: formatCasioError(module, result)
+                }));
+                return;
+            }
+            log(tFormat('casio_file_deleted', { file: entry.name }));
+            await refreshDirlist();
+            return;
+        }
         await authorizeDevice();
         const module = await initModule();
         const handle = await ensureHandle();
@@ -11921,27 +12431,28 @@ async function downloadEntry(entry, receipt) {
         });
         return;
     }
+
+    if (isCasioActive()) {
+        setButtonLoading(els.btnRecvSelected, true);
+        try {
+            if (entry.isFolder || entry.is_folder === 1) {
+                await downloadCasioEntries([entry], receipt);
+            } else {
+                await downloadCasioEntry(entry, 0, receipt);
+            }
+        } catch (err) {
+            logError(err, t('casio_download_failed'));
+        } finally {
+            setButtonLoading(els.btnRecvSelected, false);
+        }
+        return;
+    }
     if (isHPPrimeActive()) {
         setButtonLoading(els.btnRecvSelected, true);
         try {
             await downloadHPPrimeEntry(entry, receipt);
         } catch (err) {
             logError(err, t('hp_prime_download_failed'));
-        } finally {
-            setButtonLoading(els.btnRecvSelected, false);
-        }
-        return;
-    }
-    if (state.casioFlashDrive) {
-        setButtonLoading(els.btnRecvSelected, true);
-        try {
-            if (entry.isFolder || entry.is_folder === 1) {
-                await downloadCasioEntries([entry], receipt);
-            } else {
-                await downloadCasioEntry(entry, receipt);
-            }
-        } catch (err) {
-            logError(err, t('casio_download_failed'));
         } finally {
             setButtonLoading(els.btnRecvSelected, false);
         }
@@ -13248,6 +13759,7 @@ async function nukeConnection(tryReconnect = true) {
     const wasNumWorks = isNumWorksActive();
     const wasZero = Boolean(state.zeroBackend);
     if (wasZero) await state.zeroBackend.close().catch(error => console.warn(error));
+    const wasCasio = isCasioActive();
     if (wasHPPrime && state.module) {
         try {
             await ccallAsync(state.module, 'hp_prime_disconnect', 'number', [], [], { timeoutMs: 8000 });
@@ -13262,14 +13774,23 @@ async function nukeConnection(tryReconnect = true) {
             console.warn('[WebTILP] Failed to close the NumWorks WebUSB session cleanly', err);
         }
     }
-    if (!transport && !wasSharp && !wasHPPrime && !wasNumWorks && !wasZero) {
+    if (wasCasio && state.module) {
+        try {
+            await ccallAsync(state.module, 'casio_disconnect', 'number', [], [], {
+                timeoutMs: 8000
+            });
+        } catch (err) {
+            console.warn('[WebTILP] Failed to close the Cahute session cleanly', err);
+        }
+    }
+    if (!transport && !wasSharp && !wasHPPrime && !wasNumWorks && !wasCasio && !wasZero) {
         try { await state.authorizedDevice?.reset(); } catch (e) {}
     }
     if (isNspireActive()) {
         try { await state.authorizedDevice?.forget(); } catch (e) {}
     }
     try {
-        if (state.module && nativeIdle && !wasSharp && !wasHPPrime && !wasNumWorks && !wasZero) {
+        if (state.module && nativeIdle && !wasSharp && !wasHPPrime && !wasNumWorks && !wasCasio && !wasZero) {
             try {
                 retireModule(state.module, 'emergency reset');
                 if (transport || grayLink) {
@@ -13864,7 +14385,6 @@ bootstrap().catch(err => {
 });
 
 function isUnrelatedTransportEvent(event) {
-    if (state.casioFlashDrive) return true;
     if (!event) return false;
     const selected = state.authorizedDevice;
     if (!selected) return Boolean(state.connectInProgress);
@@ -13874,13 +14394,24 @@ function isUnrelatedTransportEvent(event) {
     return !deviceMatches(selected.usbDevice || selected.serialPort?.device || selected, event.device);
 }
 
+function isTransportEventForActiveDevice(event = null) {
+    if (state.casioFlashDrive) return false;
+    if (!event?.device) {
+        return true;
+    }
+    if (isCasioActive()) {
+        return event.device === state.authorizedDevice;
+    }
+    const numWorksBackend = state.numWorksBackend;
+    return !numWorksBackend || event.device === numWorksBackend.device;
+}
+
 function handleTransportDisconnect(event = null) {
     if (event?.device && deviceMatches(state.pendingZeroUsbDevice, event.device)) {
         state.pendingZeroUsbDevice = null;
     }
     if (isUnrelatedTransportEvent(event)) return;
-    const numWorksBackend = state.numWorksBackend;
-    if (numWorksBackend && event?.device && event.device !== numWorksBackend.device) {
+    if (!isTransportEventForActiveDevice(event)) {
         return;
     }
     const sharpBackend = state.sharpBackend;
@@ -13891,6 +14422,7 @@ function handleTransportDisconnect(event = null) {
     const zeroBackend = state.zeroBackend;
     state.zeroBackend = null;
     zeroBackend?.close().catch(error => console.warn(error));
+    const numWorksBackend = state.numWorksBackend;
     const silent = state.silentReconnectInProgress;
     clearActiveOperations(silent || event?.operationCompleted ? undefined : 'Active operation cancelled due to disconnect.');
     state.handle = 0;
@@ -13919,9 +14451,7 @@ function handleTransportDisconnect(event = null) {
 
 function handleTransportConnect(event = null) {
     if (state.zeroBackend || isUnrelatedTransportEvent(event)) return;
-    const numWorksBackend = state.numWorksBackend;
-    if (numWorksBackend && event?.device
-        && event.device !== numWorksBackend.device) {
+    if (!isTransportEventForActiveDevice(event)) {
         return;
     }
     const sharpBackend = state.sharpBackend;
@@ -13929,6 +14459,7 @@ function handleTransportConnect(event = null) {
     state.pendingSharpUsbDevice = null;
     state.sharpConnectionGeneration = (state.sharpConnectionGeneration || 0) + 1;
     sharpBackend?.close().catch(error => console.warn(error));
+    const numWorksBackend = state.numWorksBackend;
     if (state.silentReconnectInProgress) {
         return;
     }
