@@ -144,6 +144,7 @@ async function main() {
     context.TI_USB_DEVICES = [];
     context.TI_USB_PRODUCT_IDS = new Set([ce.productId]);
     context.HP_VENDOR_ID = 0x03f0;
+    context.HP_LEGACY_PRODUCT_ID = 0x0121;
     context.HP_PRIME_PRODUCT_IDS = new Set();
     context.NUMWORKS_VENDOR_ID = 0x0483;
     context.NUMWORKS_PRODUCT_ID = 0xa291;
