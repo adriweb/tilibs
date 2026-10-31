@@ -26,7 +26,7 @@ vm.runInContext([
 // Model the native bridge for frontend lifecycle and conversion checks.
 const nativeExtensions = new Map([
     [2, '82p,82y,82b,82g'], [3, '83p,83y,83b,83g'],
-    [6, '85p,85e,85r,85w,85y,85z'], [7, '86p,86k,86b,86g,86e,86r,86w,86y,86z'],
+    [6, '85p,85e,85r,85w,85y,85z'], [7, '86p,86k,86b,86g,86u,86e,86r,86w,86y,86z'],
     [4, '8xp,8xv,8xy,8xg,8xk,8xu'], [18, '8xp,8ci,8ca,8cg,8ck,8cu'],
     [8, '89p,89g,89n,92n,9xn,v2n'],
     [19, '8xp,8xv,8ci,8ca,8pu,8ek'], [20, '8xp,8xv,8ci,8ca,8eu,8ek'],
@@ -61,7 +61,9 @@ select(6);
 for (const name of ['equation.85e', 'equation.85Y', 'range.85r', 'window.85W', 'zoom.85z']) assert.ok(accepts(name), name);
 assert.ok(!accepts('equation.86y'));
 select(7);
-for (const name of ['constant.86k', 'equation.86e', 'equation.86Y', 'range.86r', 'window.86w', 'zoom.86Z']) assert.ok(accepts(name), name);
+for (const name of ['os.86u', 'os.86U', 'constant.86k', 'equation.86e', 'equation.86Y', 'range.86r', 'window.86w', 'zoom.86Z']) assert.ok(accepts(name), name);
+assert.ok(!accepts('os.8xu'));
+assert.ok(!context.isLegacyTivarsConversionCandidate('OS.86U'));
 select(8);
 for (const name of ['expression.89N', 'expression.92n', 'expression.9Xn', 'expression.v2n']) assert.ok(accepts(name), name);
 select(37);
@@ -168,7 +170,7 @@ async function checkNative() {
     };
     includes(2, ['82p', '82y', '82b', '82g', 'tig'], ['8xp', '8xu']);
     includes(6, ['85p', '85s', '85b', '85g', '85c', '85k', '85e', '85r', '85w', '85y', '85z'], ['86y']);
-    includes(7, ['86p', '86k', '86b', '86g', '86c', '86e', '86r', '86w', '86y', '86z'], ['8xu', '8xk', '85y']);
+    includes(7, ['86p', '86k', '86b', '86g', '86u', '86c', '86e', '86r', '86w', '86y', '86z'], ['8xu', '8xk', '85y']);
     includes(13, ['8xp', '8xy', '8xg', '8xk', '8xu'], ['8ci']);
     includes(18, ['8xp', '8ci', '8ca', '8cg', '8cu']);
     includes(19, ['8xp', '8ci', '8pu', '8ek'], ['8eu']);
