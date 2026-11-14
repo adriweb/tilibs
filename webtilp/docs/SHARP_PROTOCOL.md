@@ -1,5 +1,8 @@
 # Sharp EL-99xx support
 
+For the older, fixed-9600-baud EL-9400/9450/9600/9650 models, see
+[the CE-LK1P protocol and validation notes](SHARP_CELK1_PROTOCOL.md).
+
 ## Native hardware investigation (2026-11-13)
 
 The Sharp backend, frontend and regression tests have been restored. Native
@@ -174,8 +177,8 @@ to the appropriate Sharp transport chooser. Multiple authorized matching ports r
 chained chooser loses browser user activation, click Connect again to authorize
 the serial port. An explicitly selected EL-99xx opens the cable without
 sending PC-Link commands. Use **Refresh Device Info** from the normal screen
-to query the installed firmware. Auto still probes on connection. A wholly
-silent startup probe leaves the cable open.
+to query the installed firmware. Auto and the CE-LK1P backend still probe on
+connection. For Auto, a wholly silent startup probe leaves the cable open.
 Normal PC-Link operations use the calculator's normal screen.
 
 Auto mode identifies an EL-9950 from a checksum-validated `9:` reply.
