@@ -130,6 +130,6 @@ BASIC tokenization/detokenization and picture conversion/upload. Their complete
 model-specific semantics/codecs have not been established. Renaming a file or
 replacing its profile digit is not a supported family conversion.
 
-Run `node webtilp/tests/test_sharp_legacy_backend.js` for the constructed wire
+Run `node webtilp/tests/protocol/test_sharp_legacy_backend.js` for the constructed wire
 tests, including all four profiles, fragmented/coalesced reads, raw selectors,
 checksum retries, native program roundtrips and unsupported-operation rejection.
