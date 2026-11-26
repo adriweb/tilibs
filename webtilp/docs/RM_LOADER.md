@@ -111,7 +111,7 @@ automatic discovery is entered for an explicitly selected native RM model.
 Optional replay against the original private handoff (read-only):
 
 ```sh
-node webtilp/tests/test_rm_loader_captures.cjs /path/to/webtilp-rm-loader-handoff
+node webtilp/tests/manual/test_rm_loader_captures.cjs /path/to/webtilp-rm-loader-handoff
 ```
 
 This runs the **new backend and actual buffered SerialLink** against all recorded
