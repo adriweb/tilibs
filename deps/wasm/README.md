@@ -10,7 +10,7 @@ Build the pinned dependencies, then rebuild tilibs and WebTILP:
 source "$HOME/emsdk/emsdk_env.sh"
 make -C webtilp dev
 make -C webtilp test
-node webtilp/tests/test_wasm_startup.cjs
+node webtilp/tests/wasm/test_wasm_startup.cjs
 ```
 
 The dependency builder needs Emscripten, Meson >= 1.4, Ninja, CMake, Make,
@@ -84,7 +84,7 @@ checking selected-device identity, missing-device behavior, and filter removal.
 It does not access physical USB devices. Real browser/hardware transfer testing is
 still needed when qualifying a release.
 
-`webtilp/tests/test_wasm_startup.cjs` checks the built WebTILP module's
+`webtilp/tests/wasm/test_wasm_startup.cjs` checks the built WebTILP module's
 initialization and MEMFS. It accepts an optional path to another `webtilp.js`.
 `test-tilibs.sh` runs the existing Evo file tests in WASM.
 `evo-files-smoke.cpp` wraps their registration with correctly typed

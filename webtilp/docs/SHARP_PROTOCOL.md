@@ -531,7 +531,7 @@ OS/driver/browser evidence; adjusting the USB filter further cannot resolve it.
 
 ```
 make -C webtilp test
-SHARP_DUMPS_DIR=/path/to/sharp_dumps node webtilp/tests/test_sharp_backend.js
+SHARP_DUMPS_DIR=/path/to/sharp_dumps node webtilp/tests/protocol/test_sharp_backend.js
 ```
 
 The second command generates fragmented sparse captures from each supplied ROM
@@ -623,7 +623,7 @@ values in column order. Unsupported numeric encodings are reported, not
 interpreted as invented values. Remaining native types have metadata/hex
 previews; solve-equation, animation and graph-database editing is not provided.
 
-`node webtilp/tests/test_sharp_files.js` covers the independent Heron reference,
+`node webtilp/tests/protocol/test_sharp_files.js` covers the independent Heron reference,
 every single-byte code and every secondary code in prefix banks 05–0F,
 reversible aliases, malformed groups, decimal precision and asymmetric picture
 pixels. Frontend tests cover batch conversion and opt-out, collisions, prompt

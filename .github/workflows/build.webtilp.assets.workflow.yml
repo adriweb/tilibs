@@ -90,6 +90,12 @@ jobs:
         with:
           bun-version: ${{ env.BUN_VERSION }}
 
+      - name: Install frontend browser test tools
+        working-directory: webtilp
+        run: |
+          bun install --frozen-lockfile
+          bunx playwright install --with-deps chromium
+
       - name: Restore WASM dependencies
         id: deps
         uses: actions/cache/restore@v6
@@ -160,28 +166,10 @@ jobs:
           profile=dev
           if [ "${{ inputs.desktop-build }}" = true ]; then profile=prod; fi
           make -C webtilp -j"$(nproc)" -o prepare_python_converters "$profile"
-          make -C webtilp test
-          make -C webtilp test-python-bytecode-wasm
-          make -C webtilp test-preview-wasm
-          make -C webtilp test-var-names-wasm
-          make -C webtilp test-flash-gc-wasm
-          make -C webtilp test-accessory-flash-wasm
-          make -C webtilp test-receive-bounds-wasm
-          node webtilp/tests/test_debug_log_wasm.cjs webtilp/webtilp.js
-          node webtilp/tests/test_wasm_startup.cjs
-          node webtilp/tests/test_evo_webusb_serial.js webtilp/webtilp.js
-          make -C webtilp test-ti-link-wasm
-          node --input-type=module - <<'JS'
-          import assert from 'node:assert/strict';
-          import createTIVarsLib from './webtilp/TIVarsLib.js';
-          import createWebLuna from './webtilp/WebLuna.js';
-          for (const create of [createTIVarsLib, createWebLuna]) {
-            const module = await create();
-            module.FS.writeFile('/ci-smoke.txt', 'converter startup');
-            assert.equal(module.FS.readFile('/ci-smoke.txt', { encoding: 'utf8' }), 'converter startup');
-          }
-          console.log('PASS: TIVarsLib and Luna initialization and MEMFS');
-          JS
+          make -C webtilp test test-wasm test-converters-wasm
+          make -C webtilp test-browser
+          make -C webtilp test-browser-prod
+          make -C webtilp "bundle-$profile" stamp
 
       - name: Package site and build provenance
         run: |
@@ -201,7 +189,7 @@ jobs:
           assets = set(ast.literal_eval(precache.group(1)))
           assets.update(['sw.js', 'version.json'])
           assets.update(str(p.relative_to(source)) for p in source.glob('i18n/*.json'))
-          assets.update(str(p.relative_to(source)) for p in source.glob('*.map'))
+          assets.update(str(p.relative_to(source)) for p in source.glob('*.map') if not p.name.startswith('app.test.'))
           assets.update(str(p.relative_to(source)) for p in source.glob('third_party/**/LICENSE'))
           assets.add('third_party/NUMWORKS-PROVENANCE.md')
           for name in sorted(assets):
