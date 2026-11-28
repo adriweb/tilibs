@@ -2365,7 +2365,8 @@ const char *TICALL tifiles_file_get_type(const char *filename)
 		}
 	}
 
-	switch (tifiles_file_get_model(filename))
+	const CalcModel model = tifiles_file_get_model(filename);
+	switch (model)
 	{
 #ifndef DISABLE_TI8X
 		case CALC_TI73:
@@ -2393,22 +2394,17 @@ const char *TICALL tifiles_file_get_type(const char *filename)
 		case CALC_TI82AEP_USB:
 			return ti82aep_byte2desc(ti82a_fext2byte(e));
 		case CALC_TI85:
-			return tixx_byte2desc(TI85_CONST, TI85_MAXTYPES, tixx_fext2byte(TI85_CONST, TI85_MAXTYPES, e));
 		case CALC_TI86:
-			return tixx_byte2desc(TI86_CONST, TI86_MAXTYPES, tixx_fext2byte(TI86_CONST, TI86_MAXTYPES, e));
+			return tifiles_vartype2type(model, tifiles_fext2vartype(model, e));
 #endif
 #ifndef DISABLE_TI9X
 		case CALC_TI89:
-			return ti89_byte2desc(ti89_fext2byte(e));
 		case CALC_TI89T:
 		case CALC_TI89T_USB:
-			return ti89t_byte2desc(ti89_fext2byte(e));
 		case CALC_TI92:
-			return ti92_byte2desc(ti92_fext2byte(e));
 		case CALC_TI92P:
-			return ti92p_byte2desc(ti92p_fext2byte(e));
 		case CALC_V200:
-			return v200_byte2desc(v200_fext2byte(e));
+			return tifiles_vartype2type(model, tifiles_fext2vartype(model, e));
 #endif
 		case CALC_NSPIRE:
 		case CALC_NSPIRE_CRADLE:
@@ -2540,7 +2536,8 @@ const char *TICALL tifiles_file_get_icon(const char *filename)
 		}
 	}
 
-	switch (tifiles_file_get_model(filename))
+	const CalcModel model = tifiles_file_get_model(filename);
+	switch (model)
 	{
 #ifndef DISABLE_TI8X
 		case CALC_TI73:
@@ -2568,22 +2565,17 @@ const char *TICALL tifiles_file_get_icon(const char *filename)
 		case CALC_TI82AEP_USB:
 			return ti82aep_byte2icon(ti82a_fext2byte(e));
 		case CALC_TI85:
-			return tixx_byte2icon(TI85_CONST, TI85_MAXTYPES, tixx_fext2byte(TI85_CONST, TI85_MAXTYPES, e));
 		case CALC_TI86:
-			return tixx_byte2icon(TI86_CONST, TI86_MAXTYPES, tixx_fext2byte(TI86_CONST, TI86_MAXTYPES, e));
+			return tifiles_vartype2icon(model, tifiles_fext2vartype(model, e));
 #endif
 #ifndef DISABLE_TI9X
 		case CALC_TI89:
-			return ti89_byte2icon(ti89_fext2byte(e));
 		case CALC_TI89T:
 		case CALC_TI89T_USB:
-			return ti89t_byte2icon(ti89_fext2byte(e));
 		case CALC_TI92:
-			return ti92_byte2icon(ti92_fext2byte(e));
 		case CALC_TI92P:
-			return ti92p_byte2icon(ti92p_fext2byte(e));
 		case CALC_V200:
-			return v200_byte2icon(v200_fext2byte(e));
+			return tifiles_vartype2icon(model, tifiles_fext2vartype(model, e));
 #endif
 		case CALC_NSPIRE:
 		case CALC_NSPIRE_CRADLE:

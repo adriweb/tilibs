@@ -487,22 +487,27 @@ uint8_t TICALL tifiles_fext2vartype(CalcModel model, const char *s)
   case CALC_TI84EVOT_USB:
     return evo_fext2byte(s);
   case CALC_TI85:
+    // Older TiLP releases wrote these suffixes.
+    if (!g_ascii_strcasecmp(s, "85w")) return TI85_FUNC;
+    if (!g_ascii_strcasecmp(s, "85y")) return TI85_EQU;
+    if (!g_ascii_strcasecmp(s, "85z")) return TI85_ZRCL;
     return tixx_fext2byte(TI85_CONST, TI85_MAXTYPES, s);
   case CALC_TI86:
+    // TI Graph Link and TI Connect for Mac use this equation suffix.
+    if (!g_ascii_strcasecmp(s, "86e")) return TI86_EQU;
     return tixx_fext2byte(TI86_CONST, TI86_MAXTYPES, s);
 #endif
 #ifndef DISABLE_TI9X
   case CALC_TI89:
-    return ti89_fext2byte(s);
   case CALC_TI89T:
   case CALC_TI89T_USB:
-    return ti89t_fext2byte(s);
+    return !g_ascii_strcasecmp(s, "89n") ? TI89_EXPR : ti89_fext2byte(s);
   case CALC_TI92:
-    return ti92_fext2byte(s);
+    return !g_ascii_strcasecmp(s, "92n") ? TI92_EXPR : ti92_fext2byte(s);
   case CALC_TI92P:
-    return ti92p_fext2byte(s);
+    return !g_ascii_strcasecmp(s, "9xn") ? TI92p_EXPR : ti92p_fext2byte(s);
   case CALC_V200:
-    return v200_fext2byte(s);
+    return !g_ascii_strcasecmp(s, "v2n") ? V200_EXPR : v200_fext2byte(s);
 #endif
   case CALC_NSPIRE:
   case CALC_NSPIRE_CRADLE:
