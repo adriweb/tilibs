@@ -22,7 +22,7 @@ function createUiKeyControls(dependencies) {
     }
 
     function clearKeyMapDataList() {
-        ['keyMap834', 'nspireKeyMap', 'keyMap86', 'keyMap89', 'keyMap92p', 'hpPrimeKeyMap'].forEach(id => {
+        ['keyMap834', 'nspireKeyMap', 'keyMap86', 'keyMap89', 'keyMap92p', 'keyMapEvo', 'hpPrimeKeyMap'].forEach(id => {
             const list = dependencies.document.getElementById(id);
             if (list) {
                 list.textContent = '';
@@ -69,12 +69,11 @@ function createUiKeyControls(dependencies) {
                 }
             }
         }
-        const isHex = raw.startsWith('0x') || /[a-f]/i.test(raw);
+        const isHex = /^0x/i.test(raw) || /[a-f]/i.test(raw);
+        // An unavailable key name must not be sent as its numeric prefix.
+        if (!(isHex ? /^(?:0x)?[0-9a-f]+$/i : /^\d+$/).test(raw)) return null;
         const value = Number.parseInt(raw, isHex ? 16 : 10);
-        if (!Number.isFinite(value)) {
-            return null;
-        }
-        return value >>> 0;
+        return value <= 0xffffffff ? value : null;
     }
 
     async function sendKey(code) {
