@@ -44,6 +44,86 @@ for (const name of ['loadSettings', 'saveSettings', 'getEvoCalcModelForDevice',
     installFrontendFunctions(context, name);
 }
 
+async function checkEvoKeyMaps() {
+    let detectedModel = models.CALC_TI84EVO_USB;
+    let hasKeys = true;
+    const keys = {
+        state: {
+            activeFamily: 'ti',
+            authorizedDevice: { productId: 0xe018 },
+            settings: { calcModel: 'auto' },
+            handle: 1,
+            module: { ccall: name => {
+                assert.equal(name, 'get_calc_model_id');
+                return detectedModel;
+            } }
+        },
+        tiBackend: { getFeatures: async () => 0 },
+        getActiveBackendCapabilities: () => ({ keys: hasKeys }),
+        ensureCableOpen() {}, updateDeviceInfoCapability() {}, updateFileInputAccept() {},
+        applyBackendControlAvailability() {}, updateSelectionActionButtons() {}
+    };
+    installFrontendFunctions(keys, ['getActiveKeyMapConfig', 'parseKeyCode']);
+    const evo = keys.getActiveKeyMapConfig();
+    assert.equal(evo.listId, 'keyMapEvo');
+    assert.equal(evo.entries.length, 49);
+    assert.equal(evo.entries.length, new Set(evo.entries.map(([, code]) => code)).size);
+    for (const [name, code] of [['Down', 1], ['Enter', 9], ['9', 9], ['Num9', 20],
+        ['0x22', 34], ['Alpha', 48], ['Y=', 53], ['2nd', 54], ['Del', 56]]) {
+        assert.equal(keys.parseKeyCode(name), code, name);
+    }
+    const html = fs.readFileSync(require.resolve('../../webtilp.html'), 'utf8');
+    assert.ok(html.includes(`<datalist id="${evo.listId}">`));
+    const options = [];
+    const list = { set textContent(_) { options.length = 0; }, appendChild: option => options.push(option) };
+    keys.document = { getElementById: id => id === evo.listId ? list : null, createElement: () => ({}) };
+    const inputAttributes = new Map();
+    keys.els.keyCodeInput = {
+        setAttribute: (name, value) => inputAttributes.set(name, value),
+        removeAttribute: name => inputAttributes.delete(name)
+    };
+    const classList = { add() {}, remove() {}, toggle() {}, contains() { return false; } };
+    for (const button of ['btnReceiveBackup', 'btnReceiveOs', 'btnDownloadOsPartial',
+        'btnNewFolder', 'btnSyncClock', 'btnDumpRom']) {
+        keys.els[button] = { classList };
+    }
+    await keys.updateCapabilities();
+    assert.equal(inputAttributes.get('list'), evo.listId);
+    assert.ok(options.some(option => option.value === 'Enter' && option.label === '0x9'));
+    detectedModel = models.CALC_TI84EVOT_USB;
+    assert.equal(keys.getActiveKeyMapConfig(), evo);
+    detectedModel = 0;
+    keys.state.settings.calcModel = String(models.CALC_TI84EVO_USB);
+    assert.equal(keys.getActiveKeyMapConfig(), evo, 'manual model selection works before detection');
+    keys.state.settings.calcModel = 'auto';
+    detectedModel = models.CALC_TI83EVO_USB;
+    const evo83 = keys.getActiveKeyMapConfig();
+    assert.equal(evo83.entries.length, 49);
+    assert.equal(evo83.entries.length, new Set(evo83.entries.map(([, code]) => code)).size);
+    await keys.updateCapabilities();
+    assert.equal(options.length, 49, 'all TI-83 Evo actions are available before the device info is read');
+    assert.equal(keys.parseKeyCode('10'), 10);
+    assert.equal(keys.parseKeyCode('0X22'), 34);
+    assert.equal(keys.parseKeyCode('Cos'), null, 'unknown names must not send a hex prefix');
+    assert.equal(keys.parseKeyCode('2nd + Enter'), null);
+    for (const [name, code] of Object.entries({
+        Add: 11, TrigPalette: 22, Solve: 23, MathPalette: 30, Stat: 31, Vars: 32,
+        Fraction: 38, Prgm: 39, Alpha: 48, Table: 50, Trace: 51, Zoom: 52, '2nd': 54
+    })) {
+        assert.equal(keys.parseKeyCode(name), code, name);
+        assert.ok(options.some(option => option.value === name
+            && option.label === `0x${code.toString(16).toUpperCase()}`));
+    }
+    assert.ok(!options.some(option => option.value === 'On' || option.value === 'Window'));
+    detectedModel = 0;
+    keys.state.settings.calcModel = String(models.CALC_TI83EVO_USB);
+    assert.equal(keys.getActiveKeyMapConfig(), evo83, 'manual TI-83 Evo selection works before detection');
+    hasKeys = false;
+    await keys.updateCapabilities();
+    assert.equal(options.length, 0);
+    assert.equal(inputAttributes.has('list'), false);
+}
+
 async function main() {
     const labels = {
         'TI Presenter': 'CALC_TIPRESENTER', CBL: 'CALC_CBL', CBR: 'CALC_CBR',
@@ -149,6 +229,7 @@ async function main() {
             _set_calc_model() { assert.fail('an explicit Evo model must survive the serial cable hint'); }
         }, serialEvo);
     }
+    await checkEvoKeyMaps();
     console.log('Calculator model enum and settings migration tests passed');
 }
 

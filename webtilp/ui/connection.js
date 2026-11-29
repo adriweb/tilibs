@@ -558,10 +558,8 @@ function createUiConnection(dependencies) {
             return dependencies.KEYMAP_CONFIG_89;
         }
         const calcSetting = dependencies.state.settings?.calcModel ?? 'auto';
-        if (calcSetting !== 'auto') {
-            return dependencies.KEYMAP_BY_MODEL.get(Number(calcSetting)) || null;
-        }
-        return null;
+        const model = calcSetting === 'auto' ? dependencies.getActiveCalcModelId() : Number(calcSetting);
+        return dependencies.KEYMAP_BY_MODEL.get(model) || null;
     }
 
     function getFlashOsExtensionFromModule(module) {
