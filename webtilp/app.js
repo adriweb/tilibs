@@ -3606,6 +3606,31 @@ const KEYMAP_NSP = {
     "CTRL_ENTER": 0x00A600,
 };
 
+// TI-84 Evo/Evo-T USB scancodes. The calculator applies modifiers and context.
+const KEYMAP_84EVO = {
+    Down: 0x01, Left: 0x02, Right: 0x03, Up: 0x04,
+    Enter: 0x09, "Exact/Decimal": 0x0A, Add: 0x0B, Subtract: 0x0C,
+    Multiply: 0x0D, Divide: 0x0E, Clear: 0x0F,
+    Negate: 0x11, Num3: 0x12, Num6: 0x13, Num9: 0x14,
+    RParen: 0x15, Tan: 0x16, Vars: 0x17,
+    Decimal: 0x19, Num2: 0x1A, Num5: 0x1B, Num8: 0x1C,
+    LParen: 0x1D, Cos: 0x1E, Prgm: 0x1F, Stat: 0x20,
+    Num0: 0x21, Num1: 0x22, Num4: 0x23, Num7: 0x24, Comma: 0x25,
+    Sin: 0x26, Fraction: 0x27, "X,T,θ,n": 0x28,
+    Store: 0x2A, Ln: 0x2B, Log: 0x2C, Square: 0x2D, Power: 0x2E,
+    Math: 0x2F, Alpha: 0x30, Graph: 0x31, Trace: 0x32, Zoom: 0x33,
+    Window: 0x34, "Y=": 0x35, "2nd": 0x36, Mode: 0x37, Del: 0x38
+};
+
+// Use the TI-83 Evo 7.1 layout for this model.
+const KEYMAP_83EVO_LABELS = {
+    0x16: 'TrigPalette', 0x17: 'Solve', 0x1E: 'MathPalette',
+    0x1F: 'Stat', 0x20: 'Vars', 0x26: 'Fraction', 0x27: 'Prgm',
+    0x32: 'Table', 0x33: 'Trace', 0x34: 'Zoom'
+};
+const KEYMAP_83EVO = Object.fromEntries(Object.entries(KEYMAP_84EVO)
+    .map(([name, scan]) => [KEYMAP_83EVO_LABELS[scan] ?? name, scan]));
+
 // HP Prime physical key IDs, independently cross-checked against the public
 // PrimeWeb map and the EC key example in debrouxl/hplp issue #6.
 const KEYMAP_HP_PRIME = {
@@ -3658,11 +3683,22 @@ for (const [name, code] of KEYMAP_HP_PRIME_ENTRIES) {
     KEYMAP_HP_PRIME_BY_NAME.set(name.toLowerCase(), code);
 }
 
+function createKeymapConfig(keys, listId) {
+    const entries = Object.entries(keys);
+    return {
+        entries,
+        byName: new Map(entries.map(([name, code]) => [name.toLowerCase(), code])),
+        listId
+    };
+}
+
 const KEYMAP_CONFIG_8X = { entries: KEYMAP_8X_ENTRIES, byName: KEYMAP_8X_BY_NAME, listId: 'keyMap834' };
 const KEYMAP_CONFIG_86 = { entries: KEYMAP_86_ENTRIES, byName: KEYMAP_86_BY_NAME, listId: 'keyMap86' };
 const KEYMAP_CONFIG_89 = { entries: KEYMAP_89_ENTRIES, byName: KEYMAP_89_BY_NAME, listId: 'keyMap89' };
 const KEYMAP_CONFIG_92P = { entries: KEYMAP_92P_ENTRIES, byName: KEYMAP_92P_BY_NAME, listId: 'keyMap92p' };
 const KEYMAP_CONFIG_NSP = { entries: KEYMAP_NSP_ENTRIES, byName: KEYMAP_NSP_BY_NAME, listId: 'nspireKeyMap' };
+const KEYMAP_CONFIG_84EVO = createKeymapConfig(KEYMAP_84EVO, 'keyMapEvo');
+const KEYMAP_CONFIG_83EVO = createKeymapConfig(KEYMAP_83EVO, 'keyMapEvo');
 const KEYMAP_CONFIG_HP_PRIME = { entries: KEYMAP_HP_PRIME_ENTRIES, byName: KEYMAP_HP_PRIME_BY_NAME, listId: 'hpPrimeKeyMap' };
 
 const KEYMAP_BY_MODEL = new Map([
@@ -3685,6 +3721,9 @@ const KEYMAP_BY_MODEL = new Map([
     [21, KEYMAP_CONFIG_8X],
     [22, KEYMAP_CONFIG_8X],
     [36, KEYMAP_CONFIG_8X],
+    [48, KEYMAP_CONFIG_84EVO],
+    [49, KEYMAP_CONFIG_84EVO],
+    [50, KEYMAP_CONFIG_83EVO],
 ]);
 
 function populateKeyMapDataList(listId, entries) {
@@ -3702,7 +3741,7 @@ function populateKeyMapDataList(listId, entries) {
 }
 
 function clearKeyMapDataList() {
-    ['keyMap834', 'nspireKeyMap', 'keyMap86', 'keyMap89', 'keyMap92p', 'hpPrimeKeyMap'].forEach(id => {
+    ['keyMap834', 'nspireKeyMap', 'keyMap86', 'keyMap89', 'keyMap92p', 'keyMapEvo', 'hpPrimeKeyMap'].forEach(id => {
         const list = document.getElementById(id);
         if (list) {
             list.textContent = '';
@@ -5699,10 +5738,8 @@ function getActiveKeyMapConfig() {
         return KEYMAP_CONFIG_89;
     }
     const calcSetting = state.settings?.calcModel ?? 'auto';
-    if (calcSetting !== 'auto') {
-        return KEYMAP_BY_MODEL.get(Number(calcSetting)) || null;
-    }
-    return null;
+    const model = calcSetting === 'auto' ? getActiveCalcModelId() : Number(calcSetting);
+    return KEYMAP_BY_MODEL.get(model) || null;
 }
 
 function getFlashOsExtensionFromModule(module) {
@@ -8593,12 +8630,11 @@ function parseKeyCode(input) {
             }
         }
     }
-    const isHex = raw.startsWith('0x') || /[a-f]/i.test(raw);
+    const isHex = /^0x/i.test(raw) || /[a-f]/i.test(raw);
+    // An unavailable key name must not be sent as its numeric prefix.
+    if (!(isHex ? /^(?:0x)?[0-9a-f]+$/i : /^\d+$/).test(raw)) return null;
     const value = Number.parseInt(raw, isHex ? 16 : 10);
-    if (!Number.isFinite(value)) {
-        return null;
-    }
-    return value >>> 0;
+    return value <= 0xffffffff ? value : null;
 }
 
 async function sendKey(code) {
