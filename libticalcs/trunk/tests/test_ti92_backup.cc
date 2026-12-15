@@ -140,14 +140,13 @@ static void check_receive_name(const char *version, const char *name)
 	tifiles_content_delete_backup(content);
 }
 
-// Exercise consecutive blocks and the final S=0 block: it contains one
-// byte on pre-1.0 ROMs and no bytes on production ROMs.
-static void check_receive_blocks(const char *version, bool pre_1_0, size_t tail)
+static void check_receive_blocks(const char *version, bool reports_size_minus_one,
+                                 size_t tail, size_t full_block_size = 1024)
 {
 	MockCalculator calc;
 	packet(DBUS_CMD_ACK);
 	std::vector<uint8_t> expected;
-	const size_t sizes[] = { 1024, 1024, tail };
+	const size_t sizes[] = { full_block_size, full_block_size, tail };
 	for (size_t size : sizes)
 	{
 		std::vector<uint8_t> payload(size);
@@ -155,7 +154,7 @@ static void check_receive_blocks(const char *version, bool pre_1_0, size_t tail)
 		{
 			payload[i] = (uint8_t)((expected.size() + i) * 37 + 0x5b);
 		}
-		backup_block(version, size - (pre_1_0 ? 1 : 0), payload);
+		backup_block(version, size - (reports_size_minus_one ? 1 : 0), payload);
 		expected.insert(expected.end(), payload.begin(), payload.end());
 	}
 	packet(DBUS_CMD_EOT);
@@ -164,16 +163,15 @@ static void check_receive_blocks(const char *version, bool pre_1_0, size_t tail)
 	CHECK(received == incoming.size());
 	CHECK(content->data_length == expected.size());
 	CHECK(memcmp(content->data_part, expected.data(), expected.size()) == 0);
-	check_saved_backup(content, pre_1_0 ? "a" : version, expected);
+	check_saved_backup(content, version[0] == '0' ? "a" : version, expected);
 	tifiles_content_delete_backup(content);
 }
 
-static void check_inconsistent_block_is_rejected(const char *version)
+static void check_inconsistent_block_is_rejected(const char *version, uint32_t announced)
 {
 	MockCalculator calc;
 	packet(DBUS_CMD_ACK);
-	// A valid checksummed XDP, but too short for the advertised payload.
-	backup_block(version, 3, { 0x19, 0x23 });
+	backup_block(version, announced, { 0x19, 0x23 });
 	BackupContent *content = tifiles_content_create_backup(CALC_TI92);
 	CHECK(ticalcs_calc_recv_backup(calc.handle, content) == ERR_INVALID_PACKET);
 	CHECK(content->data_length == 0);
@@ -234,18 +232,23 @@ int main(void)
 		check_receive_name(version, name);
 		check_send_name(version, name);
 	}
+	// Trace from a TI-92 running 0.6a50: VAR announces 1023 bytes for
+	// full blocks and 347 for the tail. Each XDP adds a four-byte prefix.
+	check_receive_blocks("0.6a50", false, 347, 1023);
 	for (const char *version : { "0.5d23", "0.6a19", "0.6a50" })
 	{
 		check_receive_blocks(version, true, 1);
 		check_receive_blocks(version, true, 81);
-		check_inconsistent_block_is_rejected(version);
+		check_inconsistent_block_is_rejected(version, 0);
+		check_inconsistent_block_is_rejected(version, 3);
 	}
 	for (const char *version : { "1.0", "1.0b1", "1.12", "2.1" })
 	{
 		check_receive_blocks(version, false, 0);
 		check_receive_blocks(version, false, 1);
 		check_receive_blocks(version, false, 81);
-		check_inconsistent_block_is_rejected(version);
+		check_inconsistent_block_is_rejected(version, 1);
+		check_inconsistent_block_is_rejected(version, 3);
 	}
 	return 0;
 }

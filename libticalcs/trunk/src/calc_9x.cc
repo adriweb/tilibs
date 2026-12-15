@@ -774,17 +774,8 @@ static int		recv_backup	(CalcHandle* handle, BackupContent* content)
 					break;
 				}
 
-				if (ti92_backup_is_pre_1_0(handle, content->rom_version))
-				{
-					// These ROMs advertise N-1 in VAR, including 0 for one byte.
-					if (block_size >= capacity)
-					{
-						ret = ERR_INVALID_PACKET;
-						break;
-					}
-					block_size++;
-				}
-				if (block_size > capacity - content->data_length)
+				const uint32_t remaining = capacity - content->data_length;
+				if (block_size > remaining)
 				{
 					ret = ERR_INVALID_PACKET;
 					break;
@@ -803,16 +794,25 @@ static int		recv_backup	(CalcHandle* handle, BackupContent* content)
 						ret = RECV_XDP(handle, &xdp_size, packet, TICALCS_INTERNAL_BUFFER_SIZE);
 						if (!ret)
 						{
-							if (xdp_size < 4 || block_size != (uint32_t)(xdp_size - 4))
+							if (xdp_size < 4)
 							{
 								ret = ERR_INVALID_PACKET;
 								break;
 							}
-							memcpy(content->data_part + content->data_length, packet + 4, block_size);
+							const uint32_t payload_size = xdp_size - 4;
+							// Both exact sizes and N-1 announcements occur in pre-1.0 backups.
+							const bool size_matches = payload_size == block_size ||
+							    (payload_size == block_size + 1 && ti92_backup_is_pre_1_0(handle, content->rom_version));
+							if (!size_matches || payload_size > remaining)
+							{
+								ret = ERR_INVALID_PACKET;
+								break;
+							}
+							memcpy(content->data_part + content->data_length, packet + 4, payload_size);
 							ret = SEND_ACK(handle);
 							if (!ret)
 							{
-								content->data_length += block_size;
+								content->data_length += payload_size;
 							}
 						}
 					}
