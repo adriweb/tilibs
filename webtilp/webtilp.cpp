@@ -413,14 +413,16 @@ void reset_progress_info(void)
     }
 }
 
+static void json_append_escaped(GString* out, const char* text, size_t maxlen = 4096);
+
 EMSCRIPTEN_KEEPALIVE
 const char* get_progress_info_json(void)
 {
-    static char buf[256];
     if (!g_calc_handle || !g_calc_handle->updat) {
         return "";
     }
 
+    static GString* buf = g_string_sized_new(256);
     const CalcUpdate* up = g_calc_handle->updat;
     int cnt = 0;
     int max = 0;
@@ -435,23 +437,11 @@ const char* get_progress_info_json(void)
         max = up->max1;
     }
 
-    char text[128];
-    size_t i = 0;
-    for (; i < sizeof(text) - 1 && up->text[i]; i++) {
-        char c = up->text[i];
-        if (c == '\"') {
-            c = '\'';
-        } else if (c == '\n' || c == '\r') {
-            c = ' ';
-        }
-        text[i] = c;
-    }
-    text[i] = '\0';
-
-    snprintf(buf, sizeof(buf),
-             R"({"cnt":%d,"max":%d,"rate":%.6f,"text":"%s"})",
-             cnt, max, (double)up->rate, text);
-    return buf;
+    g_string_printf(buf, R"({"cnt":%d,"max":%d,"rate":%.6f,"text":")",
+                    cnt, max, (double)up->rate);
+    json_append_escaped(buf, up->text, sizeof(up->text));
+    g_string_append(buf, R"("})");
+    return buf->str;
 }
 static int found_port(const int *ports)
 {
@@ -666,12 +656,12 @@ static size_t safe_strnlen(const char* text, size_t maxlen)
     return len;
 }
 
-static void json_append_escaped(GString* out, const char* text)
+static void json_append_escaped(GString* out, const char* text, size_t maxlen)
 {
     if (!text) {
         return;
     }
-    const size_t len = safe_strnlen(text, 4096);
+    const size_t len = safe_strnlen(text, maxlen);
     for (size_t i = 0; i < len; i++) {
         const unsigned char c = (unsigned char)text[i];
         switch (c) {

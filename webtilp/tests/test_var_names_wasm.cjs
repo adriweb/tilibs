@@ -1,10 +1,54 @@
 'use strict';
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
 const createModule = require(require('node:path').resolve(process.argv[2]));
 const timeout = setTimeout(() => { console.error('Variable-name WASM test timed out'); process.exit(1); }, 30000);
+
+function checkProgressInfo(module) {
+    const progressJson = (text, level = 3) => module.ccall('test_progress_info_json', 'string',
+        ['string', 'number'], [text, level]);
+    for (const text of [
+        '', String.raw`main\romdump`, String.raw`main\new`, String.raw`main\test`,
+        String.raw`main\backup`, String.raw`main\foo`, String.raw`main\u1234`,
+        String.raw`main\alpha`, 'quotes " and \\', 'main\\éθ₁',
+        'controls ' + Array.from({length: 31}, (_, i) => String.fromCharCode(i + 1)).join('') + ' end',
+        '\\'.repeat(255), '\x01'.repeat(255)
+    ]) {
+        assert.deepEqual(JSON.parse(progressJson(text)), {cnt: 3, max: 10, rate: 1.25, text},
+            'progress JSON preserves the literal label, including full-length escaped text');
+    }
+    for (const [level, cnt, max] of [[0, 0, 0], [1, 1, 5], [2, 2, 8], [3, 3, 10]]) {
+        assert.deepEqual(JSON.parse(progressJson('Working', level)), {cnt, max, rate: 1.25, text: 'Working'});
+    }
+    assert.equal(progressJson('Working', -2), '', 'no calculator handle');
+    assert.equal(progressJson('Working', -1), '', 'no progress update');
+
+    // Feed the native producer's actual JSON through the production UI consumer.
+    const source = fs.readFileSync(require.resolve('../app.js'), 'utf8');
+    const start = source.indexOf('function formatRate(bytesPerMs) {');
+    const end = source.indexOf('\nfunction setButtonLoading(', start);
+    assert.ok(start >= 0 && end > start);
+    const els = {
+        progressLabel: {textContent: ''}, progressPercent: {textContent: ''},
+        progressRate: {textContent: ''},
+        progressBarFill: {classList: {add() {}, remove() {}}, style: {}}
+    };
+    const context = vm.createContext({els,
+        state: {module: {ccall: () => progressJson(String.raw`main\romdump`)}, progressLabel: 'Receiving backup'} });
+    vm.runInContext(source.slice(start, end), context);
+    context.refreshProgressDetails();
+    assert.equal(els.progressLabel.textContent, String.raw`main\romdump`);
+    assert.equal(els.progressPercent.textContent, '30%');
+    assert.equal(els.progressBarFill.style.width, '30%');
+    assert.equal(els.progressRate.textContent, '1.2 KB/s');
+    console.log('Progress JSON and displayed TI-68k folder paths preserve backslashes, controls and UTF-8.');
+}
+
 (async () => {
     const module = await createModule({print() {}, printErr() {}});
     await module.ccall('init', 'number', [], [], {async: true});
+    checkProgressInfo(module);
     assert.equal(module.ccall('test_var_name_filenames', 'string', [], []), '');
     console.log('Download filenames retain printable ASCII/Latin-1 across DBUS, USB, CE, Evo and Nspire, including folders.');
     const subtypeMetadata = (bytes, model = 8, type = 0x1c, container = 0) => JSON.parse(

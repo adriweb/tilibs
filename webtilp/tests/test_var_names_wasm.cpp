@@ -116,6 +116,27 @@ extern "C" EMSCRIPTEN_KEEPALIVE const char* test_var_name_filenames() {
     return "";
 }
 
+extern "C" EMSCRIPTEN_KEEPALIVE const char* test_progress_info_json(const char* text, int level) {
+    CalcHandle handle{};
+    CalcUpdate update{};
+    assert(text && strlen(text) < sizeof(update.text));
+    memcpy(update.text, text, strlen(text) + 1);
+    update.rate = 1.25f;
+    update.cnt1 = 1;
+    update.max1 = level >= 1 ? 5 : 0;
+    update.cnt2 = 2;
+    update.max2 = level >= 2 ? 8 : 0;
+    update.cnt3 = 3;
+    update.max3 = level >= 3 ? 10 : 0;
+    handle.updat = level == -1 ? nullptr : &update;
+
+    CalcHandle* original = g_calc_handle;
+    g_calc_handle = level == -2 ? nullptr : &handle;
+    const char* json = get_progress_info_json();
+    g_calc_handle = original;
+    return json;
+}
+
 extern "C" EMSCRIPTEN_KEEPALIVE const char* test_var_name_setup(int model, int type,
                                                                const char* raw_hex,
                                                                const char* folder_hex) {
