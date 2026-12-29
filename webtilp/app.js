@@ -12104,7 +12104,9 @@ function unwrapReadablePreview(readable) {
     try {
         const parsed = JSON.parse(content);
         let displayValue = parsed;
-        if (typeof parsed.readableContent === 'string') {
+        if (typeof parsed.code === 'string') {
+            displayValue = parsed.code;
+        } else if (typeof parsed.readableContent === 'string') {
             try {
                 const nested = JSON.parse(parsed.readableContent);
                 if (typeof nested.previewImageDataUrl === 'string') {
@@ -12118,8 +12120,6 @@ function unwrapReadablePreview(readable) {
         } else if (typeof parsed.python?.code === 'string') {
             displayValue = parsed.python.code;
             language = 'python';
-        } else if (typeof parsed.code === 'string') {
-            displayValue = parsed.code;
         } else if (typeof parsed.previewImageDataUrl === 'string') {
             imageDataUrl = parsed.previewImageDataUrl;
             delete parsed.previewImageDataUrl;

@@ -156,6 +156,37 @@ async function main() {
         assert.deepEqual(tivars.FS.readdir('/').filter(name => name.startsWith('preview-')), [], 'converter inputs are cleaned up');
     }
     console.log('PASS: real WASM previews for Evo exact numbers and LF-terminated Python');
+
+    // Synthetic input keeps the large-program detokenization regression independent
+    // of users' programs and checks the actual received-variable preview route.
+    const expectedCode = "DetectAsymOff\nDetectAsymOn\n" + "1+2→A\n".repeat(2048) + "Disp \"\\CLASSIC\"\nDisp \"\\Time\"";
+    const original = tivars.TIVarFile.createNew('Program', 'LONGPRGM', '84Evo');
+    original.setContentFromString(expectedCode);
+    const originalHex = original.getRawContentHexStr();
+    assert.ok(originalHex.startsWith('c8e51ce4c9e51ce4'), 'supported Evo detection mode IDs');
+    const converterPath = original.saveVarToFile('', 'LONGPRGM');
+    const received = '/previews/LONGPRGM.8xp2';
+    files.set(received, Buffer.from(tivars.FS.readFile(converterPath)));
+    original.delete();
+    tivars.FS.unlink(converterPath);
+    files.set('/last_recv_path.txt', Buffer.from(received));
+    await context.previewEntry({
+        name: 'LONGPRGM', type: 2, typeName: 'Program', size: files.get(received).length
+    }, {});
+    assert.deepEqual(errors, [], 'large Evo BASIC preview exceptions');
+    assert.equal(vm.runInContext('previewSession', context).isTIBasic, true);
+    assert.equal(context.unwrapReadablePreview(previews.at(-1).readable).content, expectedCode);
+    const recreated = tivars.TIVarFile.createNew('Program', 'LONGPRGM', '84Evo');
+    recreated.setContentFromString(context.unwrapReadablePreview(previews.at(-1).readable).content);
+    assert.equal(recreated.getRawContentHexStr(), originalHex, 'preview source preserves every token');
+    recreated.convertToModel('84+CE');
+    assert.ok(recreated.getRawContentHexStr().slice(4).startsWith('ef6b3fef6a3f'), 'CE detection mode IDs');
+    recreated.delete();
+    context.closePreviewModal();
+    assert.equal(files.has(received), false);
+    assert.deepEqual(tivars.FS.readdir('/').filter(name => name.startsWith('preview-')), []);
+    console.log('PASS: large synthetic Evo BASIC receive/preview/source round trip');
+
 }
 
 main().catch(error => { console.error(error); process.exitCode = 1; });
