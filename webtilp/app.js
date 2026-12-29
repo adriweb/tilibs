@@ -7959,6 +7959,9 @@ async function refreshDirlist({ manual = false } = {}) {
             const data = module.FS.readFile('/dirlist.json', { encoding: 'utf8' });
             const parsed = JSON.parse(data);
             state.dirlist = [...parsed.vars, ...parsed.apps];
+            if ([8, 9, 10, 11, 12, 14].includes(getActiveCalcModelId())) {
+                state.expandedFolders.add('main');
+            }
             if (!preview) renderDirlist(state.dirlist);
             if (parsed.memory && parsed.memory.ok) {
                 const ramInfo = formatMemoryValue(parsed.memory.ram_free);

@@ -56,6 +56,7 @@ let listings = 0;
 let rendered = 0;
 const state = {
     activeFamily: 'ti', handle: 1, features: 0, dirlist: [], dirlistPromptPromise: null,
+    expandedFolders: new Set(),
     operationEpoch: 0, backupDirlistLoaded: false, backupDirlistGeneration: 0,
     module: { FS: { readFile: path => path === '/last_recv_path.txt' ? '/dirlist-backup.bin' : '{"vars":[],"apps":[]}', unlink(path) {unlinked.push(path);} } }
 };
@@ -112,6 +113,7 @@ async function checkNspireProgress() {
     let completeListing;
     let displayed, restoredSelection;
     features = context.flags.OPS_DIRLIST;
+    modelId = 15;
     context.isNspireActive = () => true;
     context.getSelectedVarKeys = () => selection;
     context.renderDirlist = (entries, keys) => {
